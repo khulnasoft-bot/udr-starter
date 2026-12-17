@@ -102,6 +102,11 @@ unsupported). Genuinely untrusted plugins require OS-level isolation
 
 ## Remaining manual steps (repo admin)
 
-- Enable branch protection on `main` (A4).
-- Optionally configure PyPI trusted publishing (OIDC) to retire the
-  `PYPI_API_TOKEN` secret.
+- Enable branch protection on `main` (A4) — **done**: `main` now
+  requires PRs (0 approvals), blocks force pushes and deletion.
+- Configure PyPI trusted publishing (OIDC) — **workflow done**:
+  `release.yml` publishes via `pypa/gh-action-pypi-publish` with
+  `id-token: write` under the `release` environment. Remaining: add the
+  trusted publisher on pypi.org (owner `khulnasoft-bot`, repo
+  `udr-starter`, workflow `release.yml`, environment `release`), verify
+  the next tag release, then delete the `PYPI_API_TOKEN` secret.
