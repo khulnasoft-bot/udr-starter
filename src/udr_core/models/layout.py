@@ -31,6 +31,9 @@ class LayoutReference(UDRModel):
     bbox: BoundingBox
     coordinate_space: Literal["page", "document", "normalized"] = "page"
     unit: Literal["pt", "px", "in", "mm", "cm", "normalized"] = "pt"
+    # Producer-declared ordinal of this placement within the item's own
+    # ``layout`` list — a per-item hint, never a document-global order.
+    # Document-level order is derived by ``udr_core.layout``.
     reading_order: int | None = Field(default=None, ge=0)
 
     @model_validator(mode="after")

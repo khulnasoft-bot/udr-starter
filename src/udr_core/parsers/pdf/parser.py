@@ -197,7 +197,6 @@ class PdfParser(BaseParser):
                     item: TextItem | TableItem = self._table_to_item(
                         event,
                         page=page_record,
-                        page_index=page_index,
                         source_id=source_record.id,
                     )
                 else:
@@ -346,7 +345,6 @@ class PdfParser(BaseParser):
                     ),
                     coordinate_space="page",
                     unit="pt",
-                    reading_order=block.page_index,
                 )
             ],
             provenance=[
@@ -375,7 +373,6 @@ class PdfParser(BaseParser):
         spec: TableSpec,
         *,
         page: Page,
-        page_index: int,
         source_id: str,
     ) -> TableItem:
         rows = [
@@ -405,7 +402,6 @@ class PdfParser(BaseParser):
                     ),
                     coordinate_space="page",
                     unit="pt",
-                    reading_order=page_index,
                 )
             ],
             provenance=[
