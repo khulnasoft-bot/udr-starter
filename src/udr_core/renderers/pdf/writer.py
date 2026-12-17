@@ -160,6 +160,7 @@ class PDFWriter:
         self._images: dict[bytes, _Image] = {}
         self._image_counter = 0
         self.title: str | None = None
+        self.lang: str | None = None
 
     def add_page(self, width: float, height: float) -> _Page:
         page = _Page(width=width, height=height)
@@ -335,8 +336,13 @@ class PDFWriter:
             f"[{' '.join(f'{i} 0 R' for i in page_ids)}] "
             f"/Count {len(page_ids)} >>"
         ).encode()
+        lang = (
+            f" /Lang ({escape_pdf_text(self.lang)})"
+            if self.lang
+            else ""
+        )
         bodies[catalog_id] = (
-            f"<< /Type /Catalog /Pages {pages_id} 0 R >>"
+            f"<< /Type /Catalog /Pages {pages_id} 0 R{lang} >>"
         ).encode()
         info_bits = f"/Producer ({producer})"
         if self.title:

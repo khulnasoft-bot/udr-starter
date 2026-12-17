@@ -177,6 +177,7 @@ class PdfRenderer:
         fonts = FontTable(embedded=_load_embedded_fonts(opts))
         writer = PDFWriter()
         writer.title = opts.title or document.title
+        writer.lang = opts.language or document.language
         if opts.use_source_layout and _geometry_eligible(document):
             _Geometry(writer, document, fonts).render()
         else:

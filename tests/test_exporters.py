@@ -283,7 +283,7 @@ class TestHtmlExporter:
         doc = Document(items=[group, t1, table], body=[group.id, table.id])
         out = export(doc, "html")
         assert '<ol start="2"><li><p>item</p></li></ol>' in out
-        assert "<thead>" in out and "<th>H</th>" in out
+        assert "<thead>" in out and '<th scope="col">H</th>' in out
         assert "<td>a</td>" in out
 
     def test_runs_become_inline_tags(self) -> None:

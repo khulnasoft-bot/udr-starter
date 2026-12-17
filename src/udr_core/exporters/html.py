@@ -36,7 +36,35 @@ from udr_core.models.elements import (
     TextItem,
 )
 from udr_core.models.inline import TextRun
+from udr_core.semantics import grid_for_table
 from udr_core.urls import safe_image_src, safe_link
+
+
+def _note_label(item: TextItem) -> str:
+    """Stable footnote label for DOM id/link generation."""
+    meta = item.metadata
+    for key in ("note_id", "footnote_label"):
+        value = meta.get(key)
+        if value is not None:
+            return str(value)
+    return str(item.id)
+
+
+def _note_dom_id(item: TextItem) -> str:
+    return f"udr-note-{_note_label(item)}"
+
+
+def _footnote_id_map(document: Document) -> dict[str, str]:
+    """Map footnote labels (as used by ``TextRun.footnote``) to DOM ids."""
+    mapping: dict[str, str] = {}
+    for item in document.items:
+        if isinstance(item, TextItem) and item.role == "footnote":
+            dom_id = _note_dom_id(item)
+            for key in ("note_id", "footnote_label"):
+                value = item.metadata.get(key)
+                if value is not None:
+                    mapping[str(value)] = dom_id
+    return mapping
 
 
 class HtmlOptions(ExporterOptions):
@@ -50,7 +78,9 @@ def _esc(text: str) -> str:
     return html_mod.escape(text, quote=True)
 
 
-def _run_html(run: TextRun) -> str:
+def _run_html(
+    run: TextRun, note_ids: dict[str, str] | None = None
+) -> str:
     if run.image is not None:
         src = safe_image_src(run.image)
         if src is None:
@@ -76,14 +106,26 @@ def _run_html(run: TextRun) -> str:
     if run.underline:
         text = f"<u>{text}</u>"
     if run.footnote:
-        text = f"{text}<sup>[{_esc(run.footnote)}]</sup>"
+        label = _esc(run.footnote)
+        target = (note_ids or {}).get(run.footnote)
+        if target is not None:
+            text = (
+                f'{text}<sup><a class="udr-footnote-ref" '
+                f'href="#{_esc(target)}">[{label}]</a></sup>'
+            )
+        else:
+            text = f"{text}<sup>[{label}]</sup>"
     return text
 
 
-def inline_html(text: str, runs: list[TextRun] | None) -> str:
+def inline_html(
+    text: str,
+    runs: list[TextRun] | None,
+    note_ids: dict[str, str] | None = None,
+) -> str:
     if not runs:
         return _esc(text)
-    return "".join(_run_html(run) for run in runs)
+    return "".join(_run_html(run, note_ids) for run in runs)
 
 
 _FURNITURE_TAGS = {
@@ -110,6 +152,7 @@ class HtmlExporter(BaseExporter[HtmlOptions]):
     ) -> None:
         by_id = item_map(document)
         assets = {asset.id: asset for asset in document.assets}
+        self._note_ids = _footnote_id_map(document)
         body: list[str] = []
         self._emit_roots(document.body, by_id, assets, options, body)
         for root_id in document.unplaced:
@@ -135,6 +178,9 @@ class HtmlExporter(BaseExporter[HtmlOptions]):
                 f"{content}\n</body>\n</html>\n"
             )
         destination.write(payload.encode("utf-8"))
+
+    def _inline(self, text: str, runs: list[TextRun] | None) -> str:
+        return inline_html(text, runs, self._note_ids)
 
     # -- emission ----------------------------------------------------------
 
@@ -195,7 +241,7 @@ class HtmlExporter(BaseExporter[HtmlOptions]):
         heading = ""
         if item.title is not None or item.title_runs is not None:
             heading = (
-                f"<h{level}>{inline_html(item.title or '', item.title_runs)}"
+                f"<h{level}>{self._inline(item.title or '', item.title_runs)}"
                 f"</h{level}>\n"
             )
         # <div> is transparent to the HTML parser (unlike <section>,
@@ -207,31 +253,32 @@ class HtmlExporter(BaseExporter[HtmlOptions]):
         if item.role == "heading" and item.heading_level is not None:
             level = min(max(item.heading_level, 1), 6)
             out.append(
-                f"<h{level}>{inline_html(item.text, item.runs)}</h{level}>"
+                f"<h{level}>{self._inline(item.text, item.runs)}</h{level}>"
             )
             return
         if item.role == "title":
-            out.append(f"<h1>{inline_html(item.text, item.runs)}</h1>")
+            out.append(f"<h1>{self._inline(item.text, item.runs)}</h1>")
             return
         if item.role == "quote":
             inner = [
-                f"<p>{inline_html(item.text, item.runs)}</p>"
+                f"<p>{self._inline(item.text, item.runs)}</p>"
             ]
             out.append(f"<blockquote>{''.join(inner)}</blockquote>")
             return
         if item.role == "footnote":
-            note_id = _esc(str(item.metadata.get("note_id") or item.id))
+            label = _note_label(item)
             out.append(
-                f'<aside class="footnote" data-note-id="{note_id}">'
-                f"<p>{inline_html(item.text, item.runs)}</p></aside>"
+                f'<aside class="footnote" id="{_esc(_note_dom_id(item))}" '
+                f'data-note-id="{_esc(label)}">'
+                f"<p>{self._inline(item.text, item.runs)}</p></aside>"
             )
             return
         if item.role == "caption":
             out.append(
-                f'<p class="caption">{inline_html(item.text, item.runs)}</p>'
+                f'<p class="caption">{self._inline(item.text, item.runs)}</p>'
             )
             return
-        out.append(f"<p>{inline_html(item.text, item.runs)}</p>")
+        out.append(f"<p>{self._inline(item.text, item.runs)}</p>")
 
     def _emit_group(
         self,
@@ -291,7 +338,7 @@ class HtmlExporter(BaseExporter[HtmlOptions]):
             elif task == "unchecked":
                 checkbox = '<input type="checkbox" disabled> '
             inner.append(
-                f"<p>{checkbox}{inline_html(child.text, child.runs)}</p>"
+                f"<p>{checkbox}{self._inline(child.text, child.runs)}</p>"
             )
         elif isinstance(child, GroupItem):
             if child.metadata.get("list_item") or child.role == "generic":
@@ -308,29 +355,47 @@ class HtmlExporter(BaseExporter[HtmlOptions]):
         if item.caption:
             parts.append(f"<caption>{_esc(item.caption)}</caption>")
         aligns = item.metadata.get("column_align") or []
+        # Resolved grid gives true cell positions for scope attributes.
+        grid = grid_for_table(item)
+        header_cols = set(grid.header_column_indices(item))
+        header_rows = set(grid.header_row_indices())
+        loc_by_cell = {
+            (loc.row_index, loc.cell_index): loc for loc in grid.locations
+        }
         for row_index, row in enumerate(item.rows):
-            in_header = row_index < item.header_row_count
+            in_header = row_index in header_rows
             if row_index == 0 and in_header:
                 parts.append("<thead>")
             elif row_index == item.header_row_count:
                 parts.append("</thead><tbody>")
             parts.append("<tr>")
-            for col_index, cell in enumerate(row.cells):
+            for cell_index, cell in enumerate(row.cells):
+                loc = loc_by_cell.get((row_index, cell_index))
+                col = loc.column if loc is not None else cell_index
                 tag = "th" if cell.is_header or in_header else "td"
                 attrs = ""
+                if tag == "th":
+                    # Header-row cells head their column; row-header
+                    # cells (header columns) head their row.
+                    scope = (
+                        "col"
+                        if in_header or col not in header_cols
+                        else "row"
+                    )
+                    attrs += f' scope="{scope}"'
                 if cell.column_span > 1:
                     attrs += f' colspan="{cell.column_span}"'
                 if cell.row_span > 1:
                     attrs += f' rowspan="{cell.row_span}"'
                 align = (
-                    aligns[col_index]
-                    if col_index < len(aligns) and aligns[col_index]
+                    aligns[col]
+                    if col < len(aligns) and aligns[col]
                     else None
                 )
                 if align:
                     attrs += f' align="{_esc(str(align))}"'
                 parts.append(
-                    f"<{tag}{attrs}>{inline_html(cell.text, cell.runs)}</{tag}>"
+                    f"<{tag}{attrs}>{self._inline(cell.text, cell.runs)}</{tag}>"
                 )
             parts.append("</tr>")
         if item.header_row_count:

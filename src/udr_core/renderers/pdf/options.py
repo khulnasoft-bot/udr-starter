@@ -31,6 +31,10 @@ class PdfRenderOptions(BaseModel):
     title: str | None = None
     """Document title for PDF metadata (defaults to ``Document.title``)."""
 
+    language: str | None = None
+    """Document language for the PDF catalog ``/Lang`` entry
+    (defaults to ``Document.language``)."""
+
     include_furniture: bool = False
     """Render header/footer furniture items (small gray text at the end)."""
 
