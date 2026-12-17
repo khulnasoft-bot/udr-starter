@@ -56,8 +56,9 @@ All six console scripts must work from the installed wheel:
    trigger the workflow). The release workflow verifies the tag version
    matches `pyproject.toml` before building, then publishes to PyPI and
    attaches the wheel + sdist to the GitHub Release
-   (`.github/workflows/release.yml`). Manual fallback:
-   `python -m build` + `twine upload dist/*`.
+   (`.github/workflows/release.yml`). PyPI publishing uses **trusted
+   publishing (OIDC)** via `pypa/gh-action-pypi-publish` — no API token.
+   Manual fallback: `python -m build` + `twine upload dist/*`.
 7. If the document schema changed, ship a `Migration` in
    `udr_core.migrations` **before** the release that bumps
    `SCHEMA_VERSION` — migrations must exist in the version users are
@@ -69,6 +70,11 @@ All six console scripts must work from the installed wheel:
   (tests, ruff, mypy, design lint, schema drift) on pull requests and
   restrict direct pushes. This is a GitHub repository setting, not a
   file in the repo — configure it under Settings → Branches.
+- Publishing credentials: PyPI trusted publishing (OIDC) is configured
+  on the `udr-core` project for GitHub owner `khulnasoft-bot`, repo
+  `udr-starter`, workflow `release.yml`, environment `release`. No
+  `PYPI_API_TOKEN` secret is required; if one exists it should be
+  deleted after the first trusted-publishing release succeeds.
 - Dependency and license auditing: `pip install pip-audit &&
   pip-audit` against the built environment; all runtime dependencies
   are permissive-licensed (see `docs/ISSUES_M15_RELEASE.md`).
