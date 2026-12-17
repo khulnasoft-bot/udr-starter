@@ -2,6 +2,16 @@
 # Licensed under the MIT License.
 """Unified Document Representation core package."""
 
+from udr_core.accessibility import (
+    ITEM_ROLE_SEMANTICS,
+    TEXT_ROLE_SEMANTICS,
+    A11ySeverity,
+    AccessibilityFinding,
+    AccessibilityReport,
+    FindingCode,
+    RoleSemantics,
+    audit_document,
+)
 from udr_core.assets import (
     AssetError,
     AssetStore,
@@ -138,6 +148,9 @@ from udr_core.theme import (
 __version__ = "1.0.0"
 
 __all__ = [
+    "A11ySeverity",
+    "AccessibilityFinding",
+    "AccessibilityReport",
     "Asset",
     "AssetError",
     "AssetStore",
@@ -149,6 +162,11 @@ __all__ = [
     "DesignSection",
     "DesignSystem",
     "DirectoryAssetStore",
+    "FindingCode",
+    "ITEM_ROLE_SEMANTICS",
+    "RoleSemantics",
+    "TEXT_ROLE_SEMANTICS",
+    "audit_document",
     "ExporterError",
     "ExporterRegistry",
     "FileUriAssetStore",
