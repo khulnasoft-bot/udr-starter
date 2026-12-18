@@ -119,6 +119,17 @@ from udr_core.plugins import (
     UDRPlugin,
     discover_plugin_entry_points,
 )
+from udr_core.plugins.compatibility import (
+    CompatibilityFinding,
+    CompatibilityReport,
+    check_compatibility,
+)
+from udr_core.plugins.conformance import (
+    ConformanceFinding,
+    ConformanceReport,
+    conformance_check,
+)
+from udr_core.plugins.sdk import PluginKit, make_manifest
 from udr_core.processors import OcrProcessor, ProcessorRegistry
 from udr_core.registry import UDRRegistry
 from udr_core.renderers import (
@@ -154,7 +165,9 @@ from udr_core.theme import (
     ThemeInheritanceError,
     ThemeNotFoundError,
     ThemePackage,
+    ThemePackageReport,
     ThemeResolver,
+    inspect_theme_package,
     load_theme,
     render_html,
 )
@@ -204,7 +217,11 @@ __all__ = [
     "GroupItem",
     "ChangedItem",
     "ColumnRegion",
+    "CompatibilityFinding",
+    "CompatibilityReport",
     "ConfidenceReport",
+    "ConformanceFinding",
+    "ConformanceReport",
     "DocumentDiff",
     "FidelityReport",
     "HTMLRenderer",
@@ -237,6 +254,7 @@ __all__ = [
     "PdfRenderer",
     "PictureItem",
     "PlaintextExporter",
+    "PluginKit",
     "PluginManifest",
     "ProcessorPlugin",
     "ProcessorRegistry",
@@ -253,6 +271,8 @@ __all__ = [
     "TableGrid",
     "document_annotations",
     "assess_quality",
+    "check_compatibility",
+    "conformance_check",
     "canonicalize_runs",
     "column_reading_order",
     "compare_documents",
@@ -281,13 +301,16 @@ __all__ = [
     "ThemeInheritanceError",
     "ThemeNotFoundError",
     "ThemePackage",
+    "ThemePackageReport",
     "ThemeResolver",
     "TransformationRecord",
     "coerce_policy",
     "UDRPlugin",
     "UDRRegistry",
     "discover_plugin_entry_points",
+    "inspect_theme_package",
     "load_theme",
+    "make_manifest",
     "render_html",
     "render_pdf",
     "run_sandboxed",

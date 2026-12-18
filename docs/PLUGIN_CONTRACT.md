@@ -1,5 +1,11 @@
 # UDR Plugin Contract (v0.1 draft)
 
+> **Developer tooling (M20):** `udr_core.plugins.sdk` provides
+> `make_manifest`, `starter_source`, `entry_point_toml`, and
+> `PluginKit`; `udr_core.plugins.compatibility.check_compatibility`
+> and `udr_core.plugins.conformance.conformance_check` validate
+> plugins against this contract. See `docs/ISSUES_M20_DEVELOPER_ECOSYSTEM.md`.
+
 ## Package registration
 
 Third-party Python distributions advertise a plugin factory or class using the entry-point group `udr.plugins`:
