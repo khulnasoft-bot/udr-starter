@@ -159,7 +159,7 @@ from udr_core.theme import (
     render_html,
 )
 
-__version__ = "1.0.0"
+__version__ = "1.1.0"
 
 __all__ = [
     "A11ySeverity",
